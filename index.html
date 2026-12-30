@@ -12,6 +12,14 @@ const l=document.createElement("link");l.rel="manifest";l.href="data:application
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Thuyết minh">
 <meta name="theme-color" content="#ecd3d3">
+<style>
+.mapbtn{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px}
+#mapbox{width:100%;height:100%;max-width:100%;max-height:100%;margin:0;border:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box;background:#fff;color:#000}
+#mapbox[open]{display:flex;flex-direction:column}
+#mapbox>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px 6px 16px}
+#mapbox>div button{width:44px;height:44px;border:0;background:none;color:inherit;font-size:20px}
+#mapbox iframe{flex:1;width:100%;border:0}
+</style>
 </head><body>
 
 <meta name="claude:search" content="A tour guide's script notebook in Vietnamese, English and Chinese with pinyin above the characters. Pick one of three columns to list sights or dishes, open one to read its script, and add or edit your own.">
@@ -360,7 +368,26 @@ function card(x,searching){
  row.classList.add("has");row.classList.toggle("open",shown);row.dataset.id=x.id;
  row.append(el("div",{className:"acts"},...(shown?[act("＋",BR[lang].add,()=>addBranch(x))]:[]),tog));
  if(shown&&kids.length)n.append(el("div",{className:"kids"},...kids.map(k=>card(k))));
+ addMap(x,row);
  return n;
+}
+/* ===== Bản đồ ===== */
+const MAPS=[[/bà\s*nà/i,"maps/ba-na.html"],[/hội\s*an/i,"maps/hoi-an.html"]];
+const MAPT={vi:["Xem bản đồ","Đóng"],en:["View map","Close"],zh:["查看地图","关闭"]};
+function addMap(x,row){
+ const name=typeof x.name==="string"?x.name:(x.name.vi||""),m=MAPS.find(m=>m[0].test(name.normalize("NFC")));
+ if(!m)return;
+ let acts=row.querySelector(".acts");
+ if(!acts){acts=el("div",{className:"acts"});row.append(acts);row.classList.add("has")}
+ const b=el("button",{type:"button",className:"mapbtn",onclick:()=>openMap(m[1],name)});
+ b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>';
+ b.ariaLabel=b.title=MAPT[lang][0]+": "+name;
+ acts.prepend(b);
+}
+function openMap(src,name){
+ const close=el("button",{type:"button",textContent:"✕"}),d=el("dialog",{id:"mapbox"},el("div",{},el("b",{textContent:name}),close),el("iframe",{src,title:name}));
+ close.ariaLabel=MAPT[lang][1];close.onclick=()=>d.close();d.onclose=()=>d.remove();
+ document.body.append(d);d.showModal();
 }
 function render(){
  lang="vi"; // phần trang chủ
