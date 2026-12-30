@@ -31,6 +31,9 @@ small{display:block;color:#766}h3{margin:12px 0 4px;font-size:15px}p.note{font-s
 .sway{transform-box:fill-box;transform-origin:50% 0;animation:sway 2.6s ease-in-out infinite alternate}@keyframes sway{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
 .ants{animation:ants 1s linear infinite}@keyframes ants{to{stroke-dashoffset:-20}}
 @media(prefers-reduced-motion:reduce){.sway,.ants,.dot.on .ring{animation:none}}
+
+#scroll{scrollbar-width:none}
+#scroll::-webkit-scrollbar{display:none}
 </style></head><body>
 <div id="scroll"><svg id="map" viewBox="0 0 1600 1080" width="1900" role="img" aria-label="Bản đồ tranh phố cổ Hội An"></svg><div id="pop"></div></div>
 <button id="open" class="fab" aria-label="Danh sách">☰</button><button id="lgb" class="fab" aria-label="Chú thích">ⓘ</button><button id="moon" class="fab" aria-label="Chế độ đêm">🌙</button>
@@ -192,4 +195,5 @@ node('h3',lg,'','Trên bản đồ');[['🏮','Đèn lồng'],['⛵','Thuyền t
 $('lgb').onclick=()=>{hide();lg.style.display=lg.style.display==='block'?'none':'block'};box.addEventListener('pointerdown',()=>lg.style.display='none');
 $('moon').onclick=()=>{const on=document.body.classList.toggle('night');$('moon').textContent=on?'☀️':'🌙'};
 W=Math.max(1900,box.clientHeight*1600/1080);svg.setAttribute('width',W);centre(560,500);
-</script></body></html>
+</script><script>addEventListener('load',()=>setTimeout(()=>{setW(box.clientWidth);box.scrollLeft=0;new ResizeObserver(()=>{svg.style.marginTop=Math.max(0,(box.clientHeight-svg.getBoundingClientRect().height)/2)+'px'}).observe(svg)},60))</script>
+</body></html>
