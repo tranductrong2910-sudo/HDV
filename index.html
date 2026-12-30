@@ -308,12 +308,18 @@ S("f2",2,["Bún bò Huế","Hue Beef Noodle Soup","顺化牛肉粉"],["Bún bò 
 S("f3",2,["Bánh tráng cuốn thịt heo","Pork Rice Paper Rolls","米纸卷猪肉"],["Thịt heo luộc thái mỏng được cuốn với bánh tráng, rau sống và chấm mắm nêm đậm vị.","Thin slices of boiled pork are rolled in rice paper with fresh greens and dipped in a strong fermented fish sauce.","把煮熟的猪肉切成薄片，和新鲜蔬菜一起用米纸卷起来，蘸鱼露酱吃。"]),
 S("f4",2,["Cơm hến","Clam Rice","蚬饭"],["Cơm hến là món dân dã của Huế: cơm nguội trộn hến xào, rau thơm, đậu phộng, da heo chiên giòn và ăn kèm nước hến.","Com hen is a humble Hue dish: cooled rice with stir-fried baby clams, herbs, peanuts and crispy pork skin, with clam broth.","蚬饭是顺化的平民美食：凉米饭拌炒蚬肉、香草、花生和脆猪皮，配蚬汤。"])];
 const KEY="hdv-scripts-v1";
-let items=SEED,lang="vi",cat=0,open=null,editing=null;
+/* ===== Tài khoản: mật khẩu 4 chữ số, mỗi số là một sổ riêng ===== */
+const OWNER="2910"; // tài khoản giữ toàn bộ nội dung có sẵn
+let ACC=null;
+try{const a=localStorage.getItem(KEY+"-acc");if(/^\d{4}$/.test(a))ACC=a}catch(e){}
+const DKEYS=ACC===OWNER?KEY:KEY+"-u"+ACC;
+const DEFAULTS=ACC===OWNER?SEED:[];
+let items=DEFAULTS,lang="vi",cat=0,open=null,editing=null;
 const valid=a=>Array.isArray(a)&&a.every(x=>x&&typeof x.id==="string"&&[0,1,2].includes(x.cat)&&x.name&&x.text);
-try{const a=JSON.parse(localStorage.getItem(KEY));if(valid(a))items=a;lang=UI[localStorage.getItem(KEY+"-l")]?localStorage.getItem(KEY+"-l"):"vi"}catch(e){}
+try{const a=JSON.parse(localStorage.getItem(DKEYS));if(ACC&&valid(a))items=a;lang=UI[localStorage.getItem(KEY+"-l")]?localStorage.getItem(KEY+"-l"):"vi"}catch(e){}
 let readLang=lang||"vi"; // ngôn ngữ trang đọc; trang chủ luôn là tiếng Việt
 lang="vi";
-function persist(){window.cloudPush?.();try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){$("foot").textContent=UI[lang].fail}}
+function persist(){window.cloudPush?.();try{localStorage.setItem(DKEYS,JSON.stringify(items))}catch(e){$("foot").textContent=UI[lang].fail}}
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
 // chữ Hán -> <ruby> có pinyin phía trên
 function rich(s,l){
@@ -345,7 +351,7 @@ function card(x,searching){
  const b=node("button",x.name,{type:"button",className:"item c"+x.cat,onclick:()=>{open=x.id;render()}});b.dataset.id=x.id;
  const p=parentOf(x);
  if(searching){if(p){const t=el("span",{},...b.childNodes);t.append(el("span",{className:"from",textContent:"↳ "+pick(p.name)[0]}));b.append(t)}return b}
- const n=el("div",{className:"node c"+x.cat},el("div",{className:"row"},b));n.dataset.id=x.id;
+ const n=el("div",{className:"node c"+x.cat},el("div",{className:"row"},b));n.dataset.id=n.firstChild.dataset.id=x.id;
  if(p||x.cat===2)return n; // nhánh con và món ăn không có nhánh
  const kids=kidsOf(x.id),shown=unfold.has(x.id),row=n.firstChild;
  const act=(text,label,fn)=>{const a=el("button",{type:"button",textContent:text,onclick:fn});a.ariaLabel=label;return a};
@@ -1231,9 +1237,73 @@ addEventListener("pointerdown",e=>{const t=$("toc");if(!t||t.contains(e.target)|
 })();
 </script>
 
+<style>
+#login{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--card)}
+#login div{width:min(300px,100%);text-align:center;color:var(--ink)}
+#pin,#pin2{box-sizing:border-box;width:100%;margin:12px 0;padding:14px;font-size:2rem;letter-spacing:.6em;text-indent:.6em;text-align:center;border:2px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink)}
+#login button{width:100%;min-height:48px;margin-top:8px}
+#login [hidden]{display:none}
+#logout{display:block;margin:8px auto 24px;min-height:44px;padding:0 20px}
+</style>
+<script>
+(()=>{
+ const set=v=>{try{v?localStorage.setItem(KEY+"-acc",v):localStorage.removeItem(KEY+"-acc");location.reload();return true}catch(e){return false}};
+ if(ACC){
+  $("foot").after(el("button",{id:"logout",type:"button",textContent:"🔒 Đăng xuất",onclick:()=>set(null)}));
+  return;
+ }
+ let signup=false,busy=false;
+ const field=(id,label)=>{const i=el("input",{id,type:"password",inputMode:"numeric",maxLength:4,autocomplete:"off",placeholder:"••••"});i.ariaLabel=label;return i};
+ const pin=field("pin","Mật khẩu 4 chữ số"),again=field("pin2","Nhập lại mật khẩu");
+ const msg=el("p",{textContent:""});msg.setAttribute("role","alert");
+ const title=el("h2"),hint=el("p"),hint2=el("p",{textContent:"Nhập lại mật khẩu"});
+ const ok=el("button",{type:"button",className:"primary",onclick:()=>go()});
+ const swap=el("button",{type:"button",onclick:()=>{if(busy)return;signup=!signup;show();pin.focus()}});
+ const show=()=>{
+  title.textContent=signup?"Đăng ký":"Đăng nhập";
+  hint.textContent=signup?"Chọn mật khẩu 4 chữ số":"Nhập mật khẩu 4 chữ số";
+  ok.textContent=signup?"Tạo sổ":"Vào sổ";
+  swap.textContent=signup?"Đã có sổ? Đăng nhập":"Chưa có sổ? Đăng ký";
+  hint2.hidden=again.hidden=!signup;
+  pin.value=again.value=msg.textContent="";
+ };
+ // máy này đã từng mở sổ đó (dùng khi mất mạng)
+ const local=v=>{try{return v===OWNER||localStorage.getItem(KEY+"-u"+v)!==null}catch(e){return false}};
+ const go=async()=>{
+  if(busy)return;
+  const v=pin.value;
+  if(!/^\d{4}$/.test(v)){msg.textContent="Mật khẩu phải gồm đúng 4 chữ số.";return}
+  if(signup&&again.value!==v){msg.textContent="Hai lần nhập chưa giống nhau.";return}
+  busy=ok.disabled=true;msg.textContent="Đang kiểm tra…";
+  try{
+   if(!signup&&local(v))return enter(v);
+   if(!window.accounts)throw new Error("offline");
+   const exists=v===OWNER||await window.accounts.exists(v);
+   if(signup){
+    if(exists){msg.textContent="Mã này đã có người dùng, hãy chọn mã khác.";return}
+    await window.accounts.create(v);
+    enter(v);
+   }else if(exists)enter(v);
+   else{msg.textContent="Sai mật khẩu hoặc sổ chưa được đăng ký.";pin.value=""}
+  }catch(e){
+   msg.textContent=e.code==="permission-denied"?"Máy chủ chưa cho phép kiểm tra tài khoản (cần sửa Firestore Rules).":"Không kết nối được máy chủ. Hãy kiểm tra mạng rồi thử lại.";
+  }finally{busy=ok.disabled=false}
+ };
+ const enter=v=>{if(!set(v))msg.textContent="Trình duyệt này không cho lưu đăng nhập. Hãy tắt chế độ riêng tư."};
+ for(const i of [pin,again]){
+  i.oninput=()=>{i.value=i.value.replace(/\D/g,"").slice(0,4);msg.textContent="";if(i.value.length===4){if(!signup)go();else if(i===pin)again.focus();else go()}};
+  i.onkeydown=e=>{if(e.key==="Enter")go()};
+ }
+ show();
+ document.querySelector("main").inert=true;
+ document.body.append(el("section",{id:"login"},el("div",{},title,hint,pin,hint2,again,ok,swap,msg)));
+ document.body.style.overflow="hidden";
+ pin.focus();
+})();
+</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
-import { getFirestore, collection, doc, onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+import { getFirestore, collection, doc, onSnapshot, writeBatch, query, limit, getDocFromServer, getDocsFromServer, setDoc } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
 const app = initializeApp({
   apiKey: "AIzaSyCS8rOAwbWHFWrBybNoeyEcAdTkxLAay_M",
@@ -1246,6 +1316,14 @@ const app = initializeApp({
 });
 import("https://www.gstatic.com/firebasejs/12.0.0/firebase-analytics.js").then(a => a.getAnalytics(app)).catch(() => {});
 const db = getFirestore(app);
+
+// đăng ký / kiểm tra tài khoản; sổ cũ đã có bài cũng được tính là đã đăng ký
+const soon = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 10000))]);
+window.accounts = {
+  exists: async v => (await soon(getDocFromServer(doc(db, "accounts", v)))).exists()
+    || !(await soon(getDocsFromServer(query(collection(db, "scripts-" + v), limit(1))))).empty,
+  create: v => soon(setDoc(doc(db, "accounts", v), { created: Date.now() }))
+};
 
 // Tra từ bằng Gemini (Firebase AI Logic), App Check chặn người ngoài dùng ké
 window.gemini = Promise.all(["app-check", "ai"].map(n => import(`https://www.gstatic.com/firebasejs/12.0.0/firebase-${n}.js`))).then(([check, ai]) => {
@@ -1299,7 +1377,7 @@ const say = t => {
   if (t.startsWith("✅")) timer = setTimeout(() => { icon.hidden = true; place(); }, 2000);
 };
 
-const ref = collection(db, "scripts"), BASE = KEY + "-base-chung";
+const ref = collection(db, ACC === OWNER ? "scripts" : "scripts-" + ACC), BASE = DKEYS + "-base-chung";
 let cloud = new Map(), ready = false;
 const fail = e => say("⚠️ Lỗi đồng bộ: " + (e.code || e.message));
 
@@ -1313,15 +1391,16 @@ function push() {
 }
 window.cloudPush = push;
 
-say("⏳ Đang đồng bộ…");
-onSnapshot(ref, { includeMetadataChanges: true }, snap => {
+if (!ACC) icon.hidden = true;
+else say("⏳ Đang đồng bộ…");
+if (ACC) onSnapshot(ref, { includeMetadataChanges: true }, snap => {
     if (!ready && snap.metadata.fromCache) return;
     cloud = new Map(snap.docs.map(d => [d.id, d.data()]));
     let next;
     if (!ready) {
       let base = null;
       try { base = JSON.parse(localStorage.getItem(BASE)); } catch (e) {}
-      next = !cloud.size ? items : merge(byId(items), cloud, byId(base || SEED));
+      next = !cloud.size ? items : merge(byId(items), cloud, byId(base || DEFAULTS));
     } else next = cloud.size ? [...cloud.values()] : items;
     const old = byId(items);
     next = next.map(x => sig(old.get(x.id)) === sig(x) ? old.get(x.id) : x);
@@ -1329,7 +1408,7 @@ onSnapshot(ref, { includeMetadataChanges: true }, snap => {
     ready = true;
     if (changed) {
       items = next;
-      try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {}
+      try { localStorage.setItem(DKEYS, JSON.stringify(items)); } catch (e) {}
       if (!editing && !inline) render();
     }
     push();
