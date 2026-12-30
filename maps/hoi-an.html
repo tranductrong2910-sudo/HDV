@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bản đồ Phố cổ Hội An</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.4 system-ui,sans-serif;background:#8fb573;color:#2b2018}
+#scroll{position:fixed;inset:0;overflow:auto;background:#8fb573;touch-action:pan-x pan-y;overscroll-behavior:none;transition:background 1.2s}
+#map{display:block;height:auto}
+#map text{font-family:system-ui,sans-serif;font-weight:700;text-anchor:middle}
+.dot,.spot{cursor:pointer}.dot .ring{fill:none;stroke:#ff2d7a;stroke-width:3;display:none;pointer-events:none}
+.dot.on .ring{display:inline;animation:ring 1.4s ease-out infinite}@keyframes ring{to{transform:scale(3);opacity:0}}
+button{font:inherit;cursor:pointer;color:inherit}
+.fab{position:fixed;left:10px;width:48px;height:48px;border:0;border-radius:12px;background:#fff;font-size:22px;box-shadow:0 2px 8px #0006;z-index:2}
+#open{top:10px;background:#b3261e;color:#fff}#lgb{top:66px}#moon{top:122px}
+#pop{position:absolute;width:240px;background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 4px 16px #0007;display:none;z-index:1;font-size:14px}
+#pop h3{margin:0 26px 4px 0;font-size:15px}#pop .x{position:absolute;right:2px;top:2px;border:0;background:none;padding:8px}
+#panel{position:fixed;top:0;bottom:0;left:0;width:min(86vw,340px);background:#fff;box-shadow:4px 0 24px #0006;display:none;flex-direction:column;z-index:3}
+#close{align-self:flex-end;margin:8px 12px 0;border:0;border-radius:16px;padding:6px 14px;background:#f1ece4}
+#q{margin:8px 12px;padding:10px 12px;border:1px solid #cbb;border-radius:10px;font-size:16px}
+#list{flex:1;overflow:auto;padding:0 12px 20px}
+summary{padding:12px 10px;margin-top:8px;border-radius:10px;color:#fff;font-weight:700;cursor:pointer}
+.it{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #eee5da;padding:9px 0}
+.n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px}
+small{display:block;color:#766}h3{margin:12px 0 4px;font-size:15px}p.note{font-size:13px;margin:8px 0}
+.way{margin:4px 0;border:0;border-radius:18px;padding:9px 14px;background:#7a2fd6;color:#fff;font-weight:600}
+#lg{display:none;position:fixed;left:66px;top:10px;width:min(calc(100% - 76px),300px);max-height:calc(100% - 20px);overflow:auto;background:#fff;border-radius:14px;padding:6px 14px 14px;box-shadow:0 4px 18px #0007;z-index:2;font-size:14px}
+.row{display:flex;gap:10px;align-items:center;padding:4px 0}.row>:first-child{flex:none;width:30px;text-align:center}
+#rt{display:none;position:fixed;left:12px;right:12px;bottom:12px;max-width:420px;margin:0 auto;border:0;border-radius:22px;padding:12px 16px;background:#7a2fd6;color:#fff;font-weight:600;box-shadow:0 3px 10px #0007;z-index:2}
+.nite{opacity:0;transition:opacity 1.2s;pointer-events:none}body.night .nite{opacity:1}body.night,body.night #scroll{background:#1c2a3a}
+.sway{transform-box:fill-box;transform-origin:50% 0;animation:sway 2.6s ease-in-out infinite alternate}@keyframes sway{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+.ants{animation:ants 1s linear infinite}@keyframes ants{to{stroke-dashoffset:-20}}
+@media(prefers-reduced-motion:reduce){.sway,.ants,.dot.on .ring{animation:none}}
+</style></head><body>
+<div id="scroll"><svg id="map" viewBox="0 0 1600 1080" width="1900" role="img" aria-label="Bản đồ tranh phố cổ Hội An"></svg><div id="pop"></div></div>
+<button id="open" class="fab" aria-label="Danh sách">☰</button><button id="lgb" class="fab" aria-label="Chú thích">ⓘ</button><button id="moon" class="fab" aria-label="Chế độ đêm">🌙</button>
+<div id="lg"></div><button id="rt"></button>
+<div id="panel"><button id="close">✕ Đóng</button><input id="q" type="search" placeholder="Tìm: chùa Cầu, hội quán, cơm gà..."><div id="list"></div></div>
+<script>
+const Z={D:['Di tích · Nhà cổ · Cầu','#b3261e'],H:['Hội quán · Đền · Nhà thờ tộc','#a05a00'],B:['Bảo tàng','#2b4a8c'],A:['Ăn uống','#2f7a35'],V:['Vui chơi · Chợ','#7a2fa0']};
+// z|số|tên|địa chỉ|giới thiệu|x|y|hình|trong danh sách vé
+const P=`D|1|Chùa Cầu|Nối Trần Phú – Nguyễn Thị Minh Khai|Cầu có mái, biểu tượng của Hội An, gắn với thương nhân Nhật.|300|420|bridge|1
+D|2|Nhà cổ Phùng Hưng|4 Nguyễn Thị Minh Khai|Nhà buôn cổ kết hợp phong cách Việt, Hoa, Nhật.|236|392|house|1
+D|3|Nhà cổ Tấn Ký|101 Nguyễn Thái Học|Nhà cổ nổi tiếng, mặt sau thông ra phía sông.|505|610|house|1
+D|4|Nhà cổ Đức An|129 Trần Phú|Nhà cổ từng là hiệu sách, hiệu thuốc.|595|470|house|1
+D|5|Nhà cổ Quân Thắng|77 Trần Phú|Nhà cổ với nhiều mảng chạm gỗ tinh xảo.|915|470|house|1
+D|6|Đình Cẩm Phô|52 Nguyễn Thị Minh Khai|Đình làng ở phía tây Chùa Cầu.|80|392|temple|1
+H|7|Hội quán Quảng Đông|176 Trần Phú|Hội quán của người Hoa gốc Quảng Đông, sân có tượng rồng.|375|392|hall|1
+H|8|Hội quán Trung Hoa|64 Trần Phú|Hội quán chung của các bang người Hoa.|978|392|hall|1
+H|9|Hội quán Phúc Kiến|46 Trần Phú|Cổng tam quan lớn, thờ bà Thiên Hậu.|1050|392|gate|1
+H|10|Miếu Quan Công|24 Trần Phú|Đối diện khu chợ, thờ Quan Vân Trường.|1160|392|temple|1
+H|11|Tụy Tiên Đường Minh Hương|14 Trần Phú|Nơi thờ tiền hiền làng Minh Hương.|1220|392|temple|1
+H|12|Hội quán Hải Nam|10 Trần Phú|Hội quán của người Hoa gốc Hải Nam.|1280|392|hall|1
+H|13|Hội quán Triều Châu|157 Nguyễn Duy Hiệu|Nổi tiếng với chạm khắc gỗ và đắp nổi sành sứ.|1510|300|gate|1
+H|14|Nhà thờ tộc Trần|21 Lê Lợi (góc Phan Châu Trinh)|Nhà thờ họ có vườn rộng.|690|215|temple|1
+H|15|Nhà thờ tộc Nguyễn Tường|8/2 Nguyễn Thị Minh Khai|Nhà thờ họ nằm trong hẻm.|170|332|temple|1
+B|16|Bảo tàng Gốm sứ Mậu dịch|80 Trần Phú|Gốm sứ từ thời Hội An là thương cảng.|828|392|museum|1
+B|17|Bảo tàng Văn hóa Sa Huỳnh|149 Trần Phú|Hiện vật văn hóa Sa Huỳnh.|420|470|museum|1
+B|18|Bảo tàng Văn hóa Dân gian|33 Nguyễn Thái Học|Nghề thủ công và đời sống dân gian.|1010|610|museum|1
+B|19|Bảo tàng Hội An|10B Trần Hưng Đạo|Lịch sử, văn hóa Hội An.|990|96|museum|1
+B|20|Precious Heritage (Réhahn)|26 Phan Bội Châu|Ảnh và trang phục các dân tộc Việt Nam.|1440|470|museum|
+A|21|Bánh mì Phượng|2B Phan Châu Trinh|Tiệm bánh mì đông khách.|1300|238|food|
+A|22|Cơm gà Bà Buội|22 Phan Châu Trinh|Quán cơm gà lâu năm.|1150|238|food|
+A|23|Mót Hội An|150 Trần Phú|Nước thảo mộc uống mang đi.|468|392|food|
+A|24|Reaching Out Tea House|131 Trần Phú|Quán trà yên tĩnh.|555|470|food|
+V|25|Chợ Hội An|Trần Phú – Bạch Đằng|Ăn cao lầu, mì Quảng, mua đặc sản.|1180|560|market|
+V|26|Chợ đêm Nguyễn Hoàng|Nguyễn Hoàng, phường An Hội|Dãy gian hàng đèn lồng, đồ lưu niệm, ăn vặt.|420|955|market|
+V|27|Cầu An Hội|Qua sông Hoài|Cầu đi bộ sang chợ đêm; điểm ngắm đèn đẹp.|545|765|none|
+V|28|Thả đèn hoa đăng · đi thuyền|Bến sông Bạch Đằng|Đẹp nhất sau khi trời tối.|760|690|none|
+V|29|Ký ức Hội An|Cồn Hến, Cẩm Nam|Công viên chủ đề và show diễn thực cảnh buổi tối.|1470|945|stage|`.split('\n').map(r=>{const[z,num,name,adr,info,x,y,art,tk]=r.split('|');return{z,num:+num,name,adr,info,x:+x,y:+y,art,tk}});
+const at=n=>P[n-1],NS='http://www.w3.org/2000/svg',$=i=>document.getElementById(i),svg=$('map');
+function el(t,a={},par=svg,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;par.append(e);return e}
+const path=(d,fill,a={},par=svg)=>el('path',{d,fill,...a},par),R=(g,x,y,w,h,f,rx=0)=>el('rect',{x,y,width:w,height:h,fill:f,rx},g),C=(g,cx,cy,r,f,a={})=>el('circle',{cx,cy,r,fill:f,...a},g);
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const anim=(e,attr,values,dur,begin=0)=>{if(!still)el('animate',{attributeName:attr,values,dur:dur+'s',begin:-begin+'s',repeatCount:'indefinite'},e)};
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const INK='#4a2c1a';
+// đất, sông, cù lao
+R(svg,0,0,1600,1080,'#a9cc86');
+R(svg,0,190,1600,470,'#c5d3a0');
+const tree=(x,y,s=1,par=svg)=>{R(par,x-1.5*s,y-4*s,3*s,9*s,'#6b4a2a');C(par,x,y-10*s,9*s,rnd()>.5?'#5f9150':'#74a75c')};
+for(let i=0;i<260;i++){const x=rnd()*1600,y=15+rnd()*165;if(Math.abs(y-135)>18&&!(x>920&&x<1060))tree(x,y,.8+rnd()*.5)}
+path('M0 660H1600V870Q1350 850 1150 885Q900 900 700 860Q400 850 0 880Z','#6fb6cf');
+path('M0 880Q400 850 700 860Q900 900 1150 885Q1350 850 1600 870V1080H0Z','#c5d3a0');
+path('M1290 900Q1400 865 1560 895Q1610 960 1550 1030Q1420 1065 1320 1020Q1260 960 1290 900Z','#9cc47a',{stroke:'#6fb6cf','stroke-width':22});
+path('M292 190Q316 300 292 420T306 660L332 660Q308 520 320 420T318 190Z','#6fb6cf');
+for(let i=0;i<90;i++){const x=rnd()*1580,y=680+rnd()*165;path(`M${x} ${y}q7 -5 14 0t14 0`,'none',{stroke:'#fff','stroke-width':1.5,opacity:.5})}
+// đường
+const edge=el('g'),face=el('g'),road=(d,w=26)=>{path(d,'none',{stroke:'#8a6f4d','stroke-width':w+7,'stroke-linecap':'round'},edge);path(d,'none',{stroke:'#fffaf0','stroke-width':w,'stroke-linecap':'round'},face)};
+['M0 135H1600','M0 270H1600','M0 420H1600','M332 560H1310','M0 640H1600','M470 135V640','M655 135V640','M860 270V640','M1100 135V640','M1335 135V640','M1335 320H1600','M0 935H700Q800 935 860 970','M420 880V1060'].forEach(d=>road(d));
+const names=el('g',{'pointer-events':'none'}),label=(x,y,t,s=13,f='#5c4326',rot=0)=>el('text',{x,y,'font-size':s,fill:f,stroke:'#fffaf0','stroke-width':4,'paint-order':'stroke',transform:rot?`rotate(${rot} ${x} ${y})`:''},names,t);
+[['Trần Hưng Đạo',780,140],['Phan Châu Trinh',890,275],['Trần Phú',765,425],['Nguyễn Thái Học',760,565],['Bạch Đằng',1200,645],['Nguyễn Thị Minh Khai',88,425],['Phan Bội Châu',1545,425],['Nguyễn Duy Hiệu',1400,325],['Nguyễn Phúc Chu',600,940]].forEach(([t,x,y])=>label(x,y,t));
+[['Hai Bà Trưng',475,200],['Lê Lợi',660,340],['Hoàng Văn Thụ',865,500],['Nguyễn Huệ',1105,500],['Hoàng Diệu',1340,500],['Nguyễn Hoàng',425,1040]].forEach(([t,x,y])=>label(x,y,t,12,'#7a5f3c',-90));
+label(1200,790,'Sông Hoài (Thu Bồn)',22,'#175a74');label(960,1050,'PHƯỜNG AN HỘI',16,'#8a6a3c');
+// nhà tường vàng mái ngói
+function house(g,x,y,w,h,wall='#f4bd3f',roof='#9a4a2e'){R(g,x-w/2,y-h,w,h,wall).setAttribute('stroke',INK);path(`M${x-w/2-4} ${y-h}L${x-w/2+5} ${y-h-11}H${x+w/2-5}L${x+w/2+4} ${y-h}Z`,roof,{stroke:INK,'stroke-width':1},g);
+ R(g,x-3,y-11,6,11,'#6b3d22');[-1,1].forEach(d=>R(g,x+d*(w/2-7)-3,y-h+5,6,7,'#5d7f7a').classList.add('win'))}
+const houses=el('g',{});
+function row(y,x0,x1){for(let x=x0;x<x1;x+=32){if([292,470,655,860,1100,1335].some(c=>Math.abs(x-c)<34||(c===292&&Math.abs(x-312)<34)))continue;
+ if(P.some(p=>Math.abs(p.x-x)<36&&Math.abs(p.y-y)<30))continue;house(houses,x,y,28,20+rnd()*9,['#f4bd3f','#f7c95a','#eeb130','#f3d27a'][rnd()*4|0],['#9a4a2e','#83422c','#a85a36'][rnd()*3|0])}}
+row(245,30,1590);row(392,30,1590);row(478,350,1090);row(478,1365,1590);row(532,350,1090);row(615,350,1090);row(622,20,270);row(520,20,270);row(910,30,700);row(1015,30,390);row(1015,450,760);
+// hoa giấy
+for(let i=0;i<70;i++){const x=20+rnd()*1560,y=[196,305,490]  [rnd()*3|0]+rnd()*6;if(x>280&&x<345)continue;C(houses,x,y,2+rnd()*2.5,rnd()>.25?'#e0457b':'#5f9150')}
+// cầu An Hội, Cẩm Nam
+const span=(x,y0,y1)=>{path(`M${x} ${y0}V${y1}`,'none',{stroke:'#8a6a45','stroke-width':34});path(`M${x} ${y0}V${y1}`,'none',{stroke:'#d9c6a2','stroke-width':24});for(let y=y0+10;y<y1;y+=22)[-16,16].forEach(d=>C(svg,x+d,y,3,'#8a3b25'))};
+span(545,655,880);span(1335,655,890);label(1335,780,'Cầu Cẩm Nam',12,'#4a2c1a',-90);
+// thuyền
+const boat=(x,y,len,dur)=>{const g=el('g',{}),b=el('g',{transform:`translate(${x} ${y})`},g);path('M-30 0Q0 18 30 0L38 -8Q0 4 -38 -8Z','#7a4a20',{stroke:INK},b);path('M-12 -3q12 -16 26 0z','#e8d3a0',{stroke:INK},b);C(b,22,-12,4,'#e53935');
+ if(!still)el('animateTransform',{attributeName:'transform',type:'translate',values:`0 0;${len} 4;0 0`,dur:dur+'s',repeatCount:'indefinite'},g)};
+boat(90,720,190,34);boat(650,815,240,42);boat(900,720,150,28);boat(1420,720,110,25);boat(240,815,130,30);
+// hình công trình
+const ART={
+ house:g=>{house(g,0,0,46,32,'#f4bd3f','#7c3a26');R(g,-23,-16,46,3,'#8a3b25')},
+ temple:g=>{R(g,-24,-24,48,24,'#f0d29a');[-18,-6,6,15].forEach(x=>R(g,x,-20,3,20,'#8a3b25'));path('M-32 -23q8 -2 12 -14h40q4 12 12 14z','#c8602f',{stroke:INK},g);path('M-22 -37q-7 -2 -8 -8M22 -37q7 -2 8 -8','none',{stroke:'#c8602f','stroke-width':4},g);R(g,-5,-13,10,13,'#5a3d2b')},
+ hall:g=>{ART.temple(g);path('M-16 -37q4 -12 16 -12t16 12z','#2f7a62',{stroke:INK},g);C(g,0,-52,4,'#ffd43b')},
+ gate:g=>{R(g,-28,-30,56,30,'#f6c6c0');[[-28,18,-30],[-12,24,-44],[10,18,-30]].forEach(([x,w,y])=>{R(g,x,y,w,14,'#f6c6c0');path(`M${x-5} ${y+2}q5 -3 7 -10h${w-4}q2 7 7 10z`,'#2f7a62',{stroke:INK},g)});[-18,0,18].forEach(x=>path(`M${x-6} 0v-12a6 6 0 0 1 12 0v12z`,'#8a3b25',{},g))},
+ bridge:g=>{path('M-46 14Q0 -12 46 14L46 22Q0 0 -46 22Z','#b9a890',{stroke:INK},g);R(g,-40,-14,80,18,'#c98a6a');for(let x=-34;x<36;x+=12)R(g,x,-12,5,17,'#6b3d22');path('M-48 -13q10 -3 17 -15Q0 -36 31 -28q7 12 17 15z','#3d7a6a',{stroke:INK,'stroke-width':1.5},g);path('M-12 -30q4 -12 12 -12t12 12z','#a85a36',{stroke:INK},g)},
+ museum:g=>{R(g,-25,-24,50,24,'#f4ead8');path('M-30 -23L0 -40L30 -23Z','#4e6a8f',{stroke:INK},g);[-19,-8,3,14].forEach(x=>R(g,x,-20,5,20,'#b9a890'))},
+ food:g=>{house(g,0,0,38,22,'#fbe6c8','#7c3a26');for(let k=0;k<7;k++)R(g,-21+k*6,-16,6,6,k%2?'#fff':'#2f7a35')},
+ market:g=>{[[-28,'#d8433b'],[0,'#2d8fc4'],[28,'#f2a900']].forEach(([x,f])=>{R(g,x-11,-10,22,10,'#8a6a45');path(`M${x-15} -10L${x} -28L${x+15} -10Z`,f,{stroke:INK},g)})},
+ stage:g=>{R(g,-40,-10,80,10,'#8a6a45');path('M-38 -10Q0 -70 38 -10Z','#c8407a',{stroke:INK},g);path('M-20 -10Q0 -45 20 -10Z','#ffd75e',{},g)},
+ none:()=>{}};
+const art=el('g',{'pointer-events':'none'});
+[...P].sort((a,b)=>a.y-b.y).forEach(p=>ART[p.art](el('g',{transform:`translate(${p.x} ${p.y-6})`,'data-n':p.num},art)));
+// đèn lồng
+const strings=el('g',{'pointer-events':'none'}),lamps=[];
+const COL=['#e53935','#ffb300','#e0457b','#8e44ad','#2e9d57','#ff7a1a'];
+function lantern(g,x,y,i,s=1){const w=el('g',{transform:`translate(${x} ${y}) scale(${s})`},g),i2=el('g',{class:'sway',style:`animation-delay:${-rnd()*3}s`},w);path('M0 0v4','none',{stroke:INK},i2);el('ellipse',{cx:0,cy:10,rx:5.5,ry:6.5,fill:COL[i%6],stroke:INK,'stroke-width':.8},i2);R(i2,-3,3,6,2,INK);path('M0 17v5','none',{stroke:'#ffd43b','stroke-width':1.5},i2);lamps.push([x,y+10*s,COL[i%6]])}
+[[500,410,635],[680,410,840],[890,410,1075],[580,668,830],[870,668,1070]].forEach(([a,y,b])=>{path(`M${a} ${y-12}Q${(a+b)/2} ${y+4} ${b} ${y-12}`,'none',{stroke:INK,'stroke-width':1},strings);const n=(b-a)/28|0;for(let i=1;i<n;i++){const t=i/n;lantern(strings,a+(b-a)*t,y-12+32*t*(1-t),i,.75)}});
+// tiêu đề
+R(svg,24,30,410,66,'#8a2b1d',14);R(svg,30,36,398,54,'none',10).setAttribute('stroke','#ffd75e');
+label(229,75,'PHỐ CỔ HỘI AN',36,'#ffe9a8');[455,492].forEach((x,i)=>lantern(svg,x,30,i*5,2));
+const sun=C(svg,1530,62,32,'#ffd43b');
+svg.append(names);
+// lớp đêm
+const night=el('g',{class:'nite'});R(night,0,0,1600,1080,'#0b1240').setAttribute('opacity',.6);
+const defs=el('defs',{},night);COL.concat('#ffd75e').forEach((c,i)=>{const g=el('radialGradient',{id:'g'+i},defs);el('stop',{offset:0,'stop-color':c,'stop-opacity':.95},g);el('stop',{offset:1,'stop-color':c,'stop-opacity':0},g)});
+for(let i=0;i<60;i++){const s=C(night,rnd()*1600,rnd()*110,.8+rnd()*1.4,'#fff');anim(s,'opacity','1;.2;1',1.5+rnd()*3,rnd()*3)}
+C(night,1530,62,34,'#1c2450');C(night,1530,62,30,'#fff3b0');
+houses.querySelectorAll('.win').forEach(w=>{if(rnd()<.6){const c=w.cloneNode();c.setAttribute('fill','#ffd75e');night.append(c)}});
+P.forEach(p=>{if(p.art!=='none')C(night,p.x,p.y-20,38,'url(#g6)').setAttribute('opacity',.6)});
+lamps.forEach(([x,y,c])=>{C(night,x,y,15,`url(#g${COL.indexOf(c)})`);C(night,x,y,4,c)});
+for(let i=0;i<70;i++){const x=60+rnd()*1240,y=672+rnd()*(i%3?60:170),g=el('g',{},night),c=i%6;C(g,x,y,13,`url(#g${c})`);path(`M${x-5} ${y}h10l-2 5h-6z`,COL[c],{},g);C(g,x,y-1,2.2,'#fff6c2');
+ if(!still)el('animateTransform',{attributeName:'transform',type:'translate',values:'0 0;26 5;0 0',dur:8+rnd()*10+'s',repeatCount:'indefinite'},g)}
+// tiêu đề, tên đường luôn sáng
+[...svg.querySelectorAll(':scope>rect')].slice(-2).forEach(r=>svg.append(r));svg.append([...svg.querySelectorAll(':scope>text')].find(t=>t.textContent==='PHỐ CỔ HỘI AN'));svg.append(names);
+// nhãn tên + số (luôn sáng)
+const DOT={},tags=el('g',{});
+[['Chùa Cầu',1],['Phùng Hưng',2,-22],['Tấn Ký',3],['HQ Quảng Đông',7],['HQ Phúc Kiến',9],['Quan Công',10],['HQ Triều Châu',13],['Tộc Trần',14],['Bảo tàng Hội An',19],['Chợ Hội An',25],['Chợ đêm',26],['Ký ức Hội An',29]].forEach(([t,n,dx=0])=>{const p=at(n),w=t.length*7+14,g=el('g',{transform:`translate(${p.x+dx} ${p.y+17})`,class:'spot'},tags);R(g,-w/2,0,w,18,'#fffaf0',5).setAttribute('stroke',INK);el('text',{y:13,'font-size':11.5,fill:'#2b2018'},g,t);g.onclick=()=>pick(p)});
+P.forEach(p=>{const g=DOT[p.num]=el('g',{class:'dot',transform:`translate(${p.x} ${p.y+4})`,role:'button','aria-label':p.name});C(g,0,0,9,'none',{class:'ring'});C(g,0,0,11,Z[p.z][1],{stroke:'#fff','stroke-width':2});el('text',{y:3.8,'font-size':11,fill:'#fff'},g,p.num);g.onclick=()=>pick(p)});
+// bật tắt, popup, phóng to
+const box=$('scroll'),pop=$('pop');let W=1900,anchor=null;
+function place(){if(!anchor)return;const k=W/1600,x=anchor[0]*k,y=anchor[1]*k+(parseFloat(svg.style.marginTop)||0),h=pop.offsetHeight;pop.style.left=Math.max(box.scrollLeft+8,Math.min(box.scrollLeft+box.clientWidth-248,x-120))+'px';pop.style.top=(y-h-22<box.scrollTop+4?y+22:y-h-22)+'px'}
+function hide(){anchor=null;pop.style.display='none';Object.values(DOT).forEach(d=>d.classList.remove('on'))}
+function pick(p,go){hide();if(go){setW(Math.max(W,2300));centre(p.x,p.y)}DOT[p.num].classList.add('on');anchor=[p.x,p.y];
+ pop.innerHTML=`<button class="x" aria-label="Đóng">✕</button><h3>${p.num}. ${p.name}</h3><small>📍 ${p.adr}</small><p>${p.info}</p>${p.tk?'<small>🎟 Thuộc nhóm điểm dùng vé phố cổ</small>':''}<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name+' Hội An')}">Mở Google Maps ↗</a>`;
+ pop.style.display='block';pop.querySelector('.x').onclick=hide;place()}
+function setW(w,mx=box.clientWidth/2,my=box.clientHeight/2){const px=(box.scrollLeft+mx)/W,py=(box.scrollTop+my)/W;W=Math.min(4800,Math.max(box.clientWidth,w));svg.setAttribute('width',W);box.scrollLeft=px*W-mx;box.scrollTop=py*W-my;place()}
+function centre(x,y){const k=W/1600;box.scrollLeft=x*k-box.clientWidth/2;box.scrollTop=y*k-box.clientHeight*.55}
+let pin=null;const two=e=>{const[a,b]=e.touches;return{d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}};
+box.addEventListener('touchstart',e=>{if(e.touches.length===2)pin={d:two(e).d,w:W}},{passive:true});
+box.addEventListener('touchmove',e=>{if(pin&&e.touches.length===2){e.preventDefault();const t=two(e);setW(pin.w*t.d/pin.d,t.x,t.y)}},{passive:false});
+box.addEventListener('touchend',e=>{if(e.touches.length<2)pin=null});
+box.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();setW(W*Math.exp(-e.deltaY/100),e.clientX,e.clientY)},{passive:false});
+svg.addEventListener('click',e=>{if(!e.target.closest('.dot,.spot'))hide()});
+// lịch trình: đi men theo đường
+const ROUTES=[['Nửa ngày: di sản (5 điểm vé)',[1,7,4,9,3],[[300,420],[375,420],[595,420],[1050,420],[860,420],[860,560],[505,560]],'Đúng 5 điểm, vừa một vé. Nên đi buổi sáng.'],
+ ['Chiều tối: chợ, sông, đèn lồng',[25,21,23,1,28,27,26],[[1180,560],[1100,560],[1100,270],[1300,270],[1100,270],[860,270],[860,420],[468,420],[300,420],[468,420],[470,640],[760,640],[760,668],[760,640],[545,640],[545,765],[545,935],[420,935],[420,955]],'Bắt đầu khoảng 15h để kịp ngắm đèn lên.']];
+const way=el('g',{'pointer-events':'none'});
+function clearRoute(){way.textContent='';$('rt').style.display='none';svg.style.marginTop=''}
+function route(i){const[t,stops,pts]=ROUTES[i];hide();clearRoute();$('panel').style.display='none';const d='M'+pts.join('L');
+ path(d,'none',{stroke:'#fff','stroke-width':10,'stroke-linejoin':'round','stroke-linecap':'round'},way);path(d,'none',{stroke:'#7a2fd6','stroke-width':5,'stroke-dasharray':'12 8','stroke-linejoin':'round',class:'ants'},way);
+ stops.forEach((n,k)=>{const p=at(n),g=el('g',{transform:`translate(${p.x} ${p.y-52})`},way);path('M-8 9L0 24L8 9z','#7a2fd6',{},g);C(g,0,0,14,'#7a2fd6',{stroke:'#fff','stroke-width':3});el('text',{y:5,'font-size':15,fill:'#fff'},g,k+1)});
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs)-70,x1=Math.max(...xs)+70,y0=Math.min(...ys)-90,y1=Math.max(...ys)+60;
+ W=Math.max(box.clientWidth,Math.min(box.clientWidth*1600/(x1-x0),(box.clientHeight-70)*1600/(y1-y0)));svg.setAttribute('width',W);svg.style.marginTop=Math.max(0,(box.clientHeight-W*1080/1600)/2)+'px';
+ box.scrollLeft=(x0+x1)/2*W/1600-box.clientWidth/2;box.scrollTop=(y0+y1)/2*W/1600-box.clientHeight/2;
+ $('rt').textContent=`${t} · đi theo số 1→${stops.length}  ✕ Tắt`;$('rt').style.display='block'}
+$('rt').onclick=clearRoute;
+// danh sách
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+const node=(t,par,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt)e.textContent=txt;par.append(e);return e};
+function item(p,par){const b=node('button',par,'it');b.innerHTML=`<span class="n" style="background:${Z[p.z][1]}">${p.num}</span><span>${p.name}<small>${p.adr}</small></span>`;b.onclick=()=>{$('q').blur();$('panel').style.display='none';clearRoute();pick(p,true)}}
+function group(t,c){const d=node('details',$('list')),s=node('summary',d,'',t);s.style.background=c;return d}
+function render(){const L=$('list'),q=norm($('q').value.trim());L.textContent='';
+ if(q){P.filter(p=>norm(p.name+' '+p.adr+' '+p.info+' '+Z[p.z][0]).includes(q)).forEach(p=>item(p,L));if(!L.children.length)L.textContent='Không tìm thấy. Thử từ khác nhé.';return}
+ const r=group('Lịch trình gợi ý','#7a2fd6');ROUTES.forEach(([t,stops,,note],i)=>{node('h3',r,'',t);node('p',r,'note',note);node('button',r,'way','🧭 Chỉ đường trên bản đồ').onclick=()=>route(i);stops.forEach(n=>item(at(n),r))});
+ Object.entries(Z).forEach(([z,[t,c]])=>{const d=group(t,c);P.filter(p=>p.z===z).forEach(p=>item(p,d))});
+ const v=group('Vé tham quan','#455a64');['Khách Việt: 80.000đ. Khách nước ngoài: 120.000đ.','Một vé chọn 5 điểm tham quan.','Giá và danh sách điểm có thể thay đổi, hãy xem lại tại quầy vé.'].forEach(t=>node('p',v,'note',t))}
+$('q').oninput=render;$('open').onclick=()=>{hide();$('lg').style.display='none';render();$('panel').style.display='flex'};$('close').onclick=()=>$('panel').style.display='none';
+const lg=$('lg');node('h3',lg,'','Số trên bản đồ');Object.values(Z).forEach(([t,c])=>{const d=node('div',lg,'row');node('span',d,'n').style.background=c;node('span',d,'',t)});
+node('h3',lg,'','Trên bản đồ');[['🏮','Đèn lồng'],['⛵','Thuyền trên sông Hoài'],['🌙','Bật chế độ đêm: đèn lồng và hoa đăng sáng'],['☰','Danh sách, tìm kiếm, lịch trình, vé'],['🗺','Bản đồ tranh, không đúng tỉ lệ']].forEach(([i,t])=>{const d=node('div',lg,'row');node('span',d,'',i);node('span',d,'',t)});
+$('lgb').onclick=()=>{hide();lg.style.display=lg.style.display==='block'?'none':'block'};box.addEventListener('pointerdown',()=>lg.style.display='none');
+$('moon').onclick=()=>{const on=document.body.classList.toggle('night');$('moon').textContent=on?'☀️':'🌙'};
+W=Math.max(1900,box.clientHeight*1600/1080);svg.setAttribute('width',W);centre(560,500);
+</script></body></html>
