@@ -59,6 +59,26 @@ h3{margin:12px 0 4px;font-size:15px}
 
 #scroll{scrollbar-width:none}
 #scroll::-webkit-scrollbar{display:none}
+
+/* liquid glass */
+#open,#lgb,#moon,#moonbtn{width:48px!important;height:48px!important;border-radius:50%!important;color:#12202b!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.65),rgba(255,255,255,.28) 45%,rgba(255,255,255,.45))!important;
+ -webkit-backdrop-filter:blur(10px) saturate(180%);backdrop-filter:blur(10px) saturate(180%);
+ border:1px solid rgba(255,255,255,.7)!important;
+ box-shadow:inset 0 1px 2px #fff,inset 0 -3px 8px rgba(255,255,255,.45),0 6px 18px rgba(0,0,0,.22)!important;
+ transition:transform .15s}
+#open:active,#lgb:active,#moon:active,#moonbtn:active{transform:scale(.9)}
+
+/* liquid glass: bảng mở ra */
+#pop,#lg,#panel{background:linear-gradient(150deg,rgba(255,255,255,.86),rgba(255,255,255,.64) 50%,rgba(255,255,255,.78))!important;color:#17221b!important;
+ -webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+ border:1px solid rgba(255,255,255,.75)!important;box-shadow:inset 0 1px 2px #fff,0 10px 30px rgba(0,0,0,.25)!important}
+#pop,#lg{border-radius:22px!important}
+#panel.sheet{border-radius:26px 26px 0 0!important}
+#pop .x,#close,.sheet .x,#tabs button:not(.on){background:rgba(255,255,255,.45)!important;border:1px solid rgba(255,255,255,.85)!important;border-radius:20px!important;box-shadow:inset 0 1px 2px #fff,0 2px 8px rgba(0,0,0,.12)!important;color:#17221b!important}
+.way,#more,#rt,#tabs button.on{border:1px solid rgba(255,255,255,.55)!important;box-shadow:inset 0 1px 3px rgba(255,255,255,.6),0 4px 12px rgba(0,0,0,.22)!important;opacity:.92}
+
+#list summary{border-radius:18px!important;border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 3px rgba(255,255,255,.65),inset 0 -8px 14px rgba(255,255,255,.12),0 4px 12px rgba(0,0,0,.18);background-image:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%);opacity:.9}
 </style></head><body>
 <div id="wrap"><div id="scroll"><svg id="map" viewBox="0 0 1285 1057" width="1992" role="img" aria-label="Bản đồ tranh Bà Nà Hills"></svg><div id="pop"></div></div><button id="rt"></button></div>
 <button id="open" aria-label="Danh sách">☰</button>
@@ -469,5 +489,5 @@ function route(i){const keys=WAYS[i].path.split(' '),pts=keys.map(k=>POS[k]);hid
  svg.style.marginTop=Math.max(0,(box.clientHeight-70-W*VH/VW)/2)+'px'}
 const flat=()=>svg.style.marginTop='';['open'].forEach(i=>$(i).addEventListener('click',flat));
 $('rt').onclick=()=>{flat();way.textContent='';$('rt').style.display='none'};
-</script><script>addEventListener('load',()=>setTimeout(()=>{setW(box.clientWidth);box.scrollLeft=0;new ResizeObserver(()=>{svg.style.marginTop=Math.max(0,(box.clientHeight-svg.getBoundingClientRect().height)/2)+'px'}).observe(svg)},60))</script>
+</script><script>addEventListener('load',()=>setTimeout(()=>{const fill=()=>{const v=svg.viewBox.baseVal;svg.style.marginTop='';setW(Math.ceil(Math.max(box.clientWidth,(box.clientHeight+80)*v.width/v.height)));box.scrollLeft=(box.scrollWidth-box.clientWidth)/2;box.scrollTop=0};fill();let w=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w){w=innerWidth;fill()}})},60))</script>
 </body></html>
